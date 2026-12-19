@@ -1,0 +1,6 @@
+interface:
+  display_name: "Effect AF"
+  short_description: "Idiomatic Effect 4 Services, Layers, and Schema boundaries"
+  default_prompt: "Use $effect-af to refactor or audit this TypeScript codebase with idiomatic Effect 4 Services, Layers, typed errors, scoped resources, and Schema boundaries."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Effect AF Code Quality Review"
+  short_description: "Strict Effect 4 architecture and code quality audit"
+  default_prompt: "Use $effect-af-code-quality-review to perform a maximal Effect 4 architecture, state, and code quality review."
+policy:
+  allow_implicit_invocation: true
