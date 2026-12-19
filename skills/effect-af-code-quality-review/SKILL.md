@@ -16,15 +16,15 @@ Do not stop at "it works" or local nits. Look for restructurings that delete who
    - Prefer deleting complexity over moving it into another helper.
    - Delete thin Promise-to-Effect adapters (`adaptFoo`) once the underlying implementation is native Effect.
 2. **Make every module maximally Effect 4 (`effect@4.x`).**
-   - Verify the installed Effect major version before prescribing APIs (`Context.Service`, `Effect.catch`, `effect/http`, `Schema.toJsonSchemaDocument` + `Schema.toCodecJson`).
+   - Verify the installed Effect major version (`node_modules/effect/package.json` + `node_modules/effect/AGENTS.md`) before prescribing APIs (`Context.Service` + `static readonly layer`, `Context.Reference`, `Layer.effect`, `Config.String`, `Effect.catch`, `Effect.forkChild`/`forkScoped`, `effect/http`, `effect/testing`, `Schema.toJsonSchemaDocument` + `Schema.toCodecJson`).
    - Ban raw `async`/`await`, `Promise`, and `fetch()` across all domain, service, transport, and helper `src/` modules.
    - Allow `Effect.runPromise*` ONLY at the outermost host boundary (CLI `main.ts`, HTTP/webhook handler, SDK tool callback bridge, or tests). Never bridge `Effect -> Promise -> Effect`.
-   - Express every side-effecting dependency via `Context.Service` + `Layer`, composed once at the root (`makeAppLayer`). Never pass manual `deps` / `fetchImpl` bags or use `AsyncLocalStorage`.
+   - Express every side-effecting dependency via `Context.Service` + `Layer`, composed once at the root (`makeAppLayer` / `src/app`), with `R = never` service methods and `Layer.mock` / `layerTest` in tests. Never pass manual `deps` / `fetchImpl` bags, never call `Effect.provide(layer)` inside slice code, and never use `AsyncLocalStorage`.
 3. **Eliminate ALL implicit mutable state and ambient globals.**
    - Hunt every module-level `let`, mutable closure variable, mutable singleton cache, and ambient global call inside Effects:
      - Module caches / shared counters / rate-limit windows -> `Ref` / `SynchronizedRef` / `Cache` owned by a `Layer` or passed explicitly.
      - `Date.now()` / `new Date()` -> `Clock.currentTimeMillis` / `DateTime.now`.
-     - `Math.random()` / `crypto.randomUUID()` -> `Random` service.
+     - `Math.random()` -> `Random` service; `crypto.randomUUID()` -> `SecureRandom` from `effect/crypto`.
      - `setTimeout` / `setInterval` / `AbortController` -> `Effect.sleep`, `Effect.timeout`, `Schedule`, and fiber interruption.
      - `process.env[...]` inside Effects -> `Config` / `ConfigProvider`.
      - `console.*` inside Effects -> `Effect.log*` / `Console`.
@@ -36,9 +36,9 @@ Do not stop at "it works" or local nits. Look for restructurings that delete who
    - Keep logic in its canonical layer. Flag feature checks leaking into shared code, ad-hoc conditionals bolted onto busy flows, and duplicated helpers.
    - Keep function Cognitive Complexity low (<= 15) and control-flow nesting shallow (<= 3).
 5. **Demand clean error channels and single-source-of-truth Schemas.**
-   - Model every expected failure with `Data.TaggedError` or `Schema.TaggedError` carrying structured diagnostic fields (`phase`, `operation`, `status`, `retryAfterMs`). Never leak `unknown`, `any`, or raw `Error` into the `E` channel.
+   - Model every expected failure with `Schema.TaggedError` by default (matching `effecttsgo/prefer-schema-tagged-error`; use `Data.TaggedError` only for strictly internal non-serialized errors when that rule is relaxed) carrying structured diagnostic fields (`phase`, `operation`, `status`, `retryAfterMs`). Never leak `unknown`, `any`, or raw `Error` into the `E` channel.
    - Recover selectively with `Effect.catchTag` / `Effect.catchTags`. Never put `try/catch` around `yield*` inside `Effect.gen`.
-   - Use `Effect.catchCause` only at outer fault barriers, logging redacted diagnostics before translating.
+   - At outer fault barriers, prefer `Effect.catchCauseIf((cause) => !Cause.hasInterruptsOnly(cause), ...)` (or check `Cause.hasInterruptsOnly(cause)` + `Effect.failCause(cause)` inside `Effect.catchCause`) so interruption is never swallowed, logging redacted diagnostics before translating; reserve `Effect.catchDefect` (which receives the defect value, not a `Cause`) strictly for outer defect translation.
    - Decode every external payload (env, HTTP, SQLite, JSON-RPC, LLM tool arguments) with `Schema` (`Schema.decodeUnknownEffect` / `Schema.decodeEffect` inside Effects; never `as` casts).
 6. **Push rules up the enforcement ladder.**
    - Never rely on prose alone for rules the toolchain can enforce automatically.
