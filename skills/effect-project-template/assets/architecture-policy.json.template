@@ -1,0 +1,52 @@
+{
+  "layers": ["lib", "shared", "contracts", "config", "slices", "app"],
+  "maxNonBlankLines": 1000,
+  "softLineLimit": 500,
+  "rootAllowed": ["src/main.ts"],
+  "hostBridges": ["src/main.ts"],
+  "slices": {
+    "lib": {
+      "layer": "lib",
+      "dir": "src/lib",
+      "required": [],
+      "public": ["*"],
+      "neighbours": []
+    },
+    "shared": {
+      "layer": "shared",
+      "dir": "src/shared",
+      "required": [],
+      "public": ["*"],
+      "neighbours": ["lib"]
+    },
+    "contracts": {
+      "layer": "contracts",
+      "dir": "src/contracts",
+      "required": [],
+      "public": ["*"],
+      "neighbours": ["lib", "shared"]
+    },
+    "config": {
+      "layer": "config",
+      "dir": "src/config",
+      "required": ["index.ts"],
+      "public": ["src/config/index.ts"],
+      "neighbours": ["lib", "shared"]
+    },
+    "widgets": {
+      "layer": "slices",
+      "dir": "src/widgets",
+      "required": ["index.ts", "service.ts", "errors.ts", "schemas.ts"],
+      "public": ["src/widgets/index.ts", "src/widgets/service.ts"],
+      "neighbours": ["lib", "shared", "contracts", "config"],
+      "retained": {}
+    },
+    "app": {
+      "layer": "app",
+      "dir": "src/app",
+      "required": ["layer.ts"],
+      "public": ["src/app/layer.ts"],
+      "neighbours": ["lib", "shared", "contracts", "config", "widgets"]
+    }
+  }
+}

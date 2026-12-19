@@ -1,0 +1,104 @@
+# __APP_SLUG__ Agent Instructions
+
+## Commands
+
+`mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `arbitre`,
+`shellcheck`) and task orchestration. `package.json` owns exact JS/TS package
+pins and Bun scripts (running via `bun x --bun --no-install` so Node is not
+required). `Makefile` is strictly a thin forwarding wrapper.
+
+```sh
+mise install
+make deps
+make check
+make typecheck-tsc
+make format
+make hooks-install
+make hooks
+mise run effect-source
+```
+
+- On a brand-new greenfield checkout before `bun.lock` exists, run
+  `mise exec -- bun install` once and track `bun.lock`; thereafter use
+  `make deps` (`bun install --frozen-lockfile`).
+- `make check` runs `effect-tsgo tsrs --noEmit` (across `tsconfig.json` and
+  `tsconfig.tools.json`), `effect-tsgo oxlint` (with `effecttsgo/*`, verified
+  built-in Oxlint rules, `tools/oxlint/architecture-overrides.ts`, and
+  `tools/oxlint/effect-af.ts`), `oxfmt --check`, and `bun test` (including
+  `tests/architecture.test.ts` and `tests/effect-fence.test.ts`).
+- `make typecheck-tsc` runs the fallback Go-native TypeScript 7 compiler.
+- `mise run effect-source` clones `Effect-TS/effect` at the exact installed
+  version into `.local/effect` (Git-ignored, read-only reference; never import).
+- Never bypass hooks (`--no-verify`) or weaken type/lint/architecture rules to
+  pass a gate.
+
+## Effect 4 & Folder-Structure Rules
+
+Read `node_modules/effect/AGENTS.md` and `.guides/effect/README.md` before
+writing Effect code (and `CONTEXT.md` if present for ubiquitous domain terms).
+
+- **Vertical-slice folders (no top-level mechanism folders):** Never create top-level `src/services/`, `src/schemas/`, `src/layers/`, or `src/errors/`.
+  Each domain slice lives in `src/<slice>/` with root files restricted to
+  `index.ts`, `service.ts`, `errors.ts`, `schemas.ts` and private helpers under
+  `internal/`.
+- **Layer order:** `lib -> shared -> contracts -> config -> slices -> app`.
+  Dependencies point downward only: the optional `contracts` layer holds shared
+  transport/wire schemas and errors depending only on `lib` and `shared` (never
+  slice implementations). Cross-slice imports require both target `public`
+  membership (`index.ts` or `service.ts`) and source `neighbours` declaration
+  in `tests/architecture-policy.json`, which drives both Oxlint overrides and
+  `tests/architecture.test.ts`.
+- **Services & Layers:** Define one `Context.Service` class per capability in
+  its owner slice (`"__APP_SLUG__/<slice>/<Name>"`) with `static readonly layer`
+  (and `layerTest`), `R = never` methods, and `Ref` for in-memory state. Never
+  use `AsyncLocalStorage`, manual `deps` bags, or module-level mutable state.
+- **Single composition root & entrypoint:** Only `src/app/` composes cross-slice
+  Layers. Only `src/main.ts` (plus any explicitly policy-declared `hostBridges`,
+  and `tests/**`) invokes `Effect.run*` or `Layer.launch`.
+- **Boundaries & errors:** Decode every external input with Effect `Schema`
+  (`Schema.decodeUnknownEffect`; no `as` casts or `JSON.parse`). Model expected
+  failures with `Schema.TaggedError` and recover via `Effect.catchTag`. At outer
+  fault barriers, prefer `Effect.catchCauseIf((cause) => !Cause.hasInterruptsOnly(cause), ...)`
+  so fiber interruption is never swallowed. Use `effect/http` instead of raw
+  `fetch()`, `Config` + `ConfigProvider` instead of `process.env`, and
+  `Effect.acquireRelease` + `Scope` for every resource.
+- **File size & complexity:** Keep `src/` files `<= 500` lines (hard cap `1,000`
+  non-blank lines), complexity `<= 15`, nesting depth `<= 3`.
+- **Testing:** Use `bun:test` returning `Effect.runPromise(...)`, fresh Layers
+  per test, `Layer.mock` for partial fakes, `TestClock` from `effect/testing`,
+  and real temp SQLite/FS fixtures. Zero `mock.module` and zero production test
+  flags (`allow*ForTest`). Keep `tests/architecture.test.ts` and
+  `tests/effect-fence.test.ts` green.
+
+## Git & Pull Request Reviews
+
+Use trunk-based development. Never commit directly to `main`. Branch from the
+latest `main`, keep branches short-lived, keep each PR to one small change, and
+use Conventional Commits.
+
+Run an independent
+[thermo-nuclear code quality review](.agents/skills/thermo-nuclear-code-quality-review/SKILL.md)
+on each PR's final diff before merging (vendor Cursor's MIT-licensed thermos
+review skill from `cursor/plugins@37a77f767cd0a409a746e00bff005f6a9166d218`
+with `LICENSE`, `NOTICE.md`, and `SKILL.md` under `.agents/skills/` during
+scaffold; this policy authorises agents to run the pass without a separate
+request).
+
+- **Independent reviewer:** may be a different GitHub identity, or a fresh
+  ephemeral sub-session or separate agent session operating under the same
+  GitHub identity.
+- **Explicit attestation:** record an explicit review attestation in the PR
+  discussion naming the reviewed head commit (full SHA), independent reviewer
+  or ephemeral session (including agent/model), findings, and resolution.
+- **Advisory reviews:** reviews (including `CHANGES_REQUESTED`) from other
+  agents or reviewers are advisory and never block merging on GitHub.
+- **Updating from `main`:** if `main` moves, `git fetch origin && git rebase
+  origin/main`, then re-run checks. If the diff changed, rerun the independent
+  review and post a fresh attestation; if the diff did not change, record a
+  short confirmation that the prior attestation still applies to the new head.
+- **Documentation-only PRs:** prose-only or docs-asset PRs do not require a
+  thermo-nuclear review; record `N/A (documentation only)`.
+- **Merging:** PRs use squash merge (`COMMIT_OR_PR_TITLE`). Required hosted
+  **Quality checks** still apply. If `main` goes red, CI opens a `red-main`
+  issue; fix forward in a follow-up PR and never cut a release from a red
+  commit.

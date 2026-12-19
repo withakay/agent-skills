@@ -1,0 +1,39 @@
+#!/bin/sh
+# Pre-push: every branch push must contain the freshly fetched origin/main.
+# Uses prek's PRE_COMMIT_REMOTE_BRANCH and PRE_COMMIT_TO_REF environment contract.
+set -u
+
+BRANCH=${PRE_COMMIT_REMOTE_BRANCH:-}
+SHA=${PRE_COMMIT_TO_REF:-}
+
+[ -n "$BRANCH" ] || exit 0
+[ -n "$SHA" ] || exit 0
+
+case $BRANCH in
+  refs/heads/main) exit 0 ;;
+esac
+
+case $BRANCH in
+  refs/heads/*) ;;
+  *) exit 0 ;;
+esac
+
+# Skip branch deletions (all-zero SHA).
+case $SHA in
+  *[!0]*) ;;
+  *) exit 0 ;;
+esac
+
+if ! git fetch --quiet origin main; then
+  echo "pre-push: cannot fetch origin/main; refusing to push unverified." >&2
+  exit 1
+fi
+
+if ! git merge-base --is-ancestor FETCH_HEAD "$SHA"; then
+  echo "pre-push: $BRANCH is behind origin/main." >&2
+  echo "  Rebase first, re-run checks, and push again:" >&2
+  echo "    git fetch origin && git rebase origin/main" >&2
+  exit 1
+fi
+
+exit 0
