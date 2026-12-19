@@ -2,7 +2,7 @@
 
 ## Commands
 
-`mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `jactionlint`,
+`mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `arbitre`,
 `shellcheck`) and task orchestration. `package.json` owns exact JS/TS package
 pins and Bun scripts (running via `bun x --bun --no-install` so Node is not
 required). `Makefile` is strictly a thin forwarding wrapper.

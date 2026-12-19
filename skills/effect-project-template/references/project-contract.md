@@ -49,23 +49,23 @@ Informed by 20+ production Effect 4 repositories (`aiconsultancy/stargate`, `alc
 │           ├── NOTICE.md      # upstream URL, pinned commit SHA, license, and local edits
 │           └── SKILL.md       # thermos review skill
 ├── .github/
+│   ├── arbitre.yaml           # strict-exit + required check name + dependabot-cooldown: 1 day
 │   ├── dependabot.yml
-│   ├── jactionlint.yaml       # required check name + dependabot-cooldown: 1 day
 │   └── workflows/
 │       └── check.yml
 ├── .gitleaks.toml
-├── .gitignore                 # ignores node_modules/, .local/, coverage/, *.sqlite*, tests/.effect-fence-tmp/
+├── .gitignore                 # ignores node_modules/, .local/, .arbitre/, coverage/, *.sqlite*, tests/.effect-fence-tmp/
 ├── .guides/
 │   └── effect/                # branch-chooser README.md + focused Effect 4 guides tailored to <app>
 ├── AGENTS.md                  # concise commands, invariants, review policy, links to .guides/effect/
 ├── CONTEXT.md                 # optional ubiquitous domain glossary & avoid-list (executor/cf-twitch pattern)
 ├── Makefile                   # thin forwarding wrapper to mise (.DEFAULT_GOAL := help)
 ├── bunfig.toml                # exact = true, minimumReleaseAge = 86400 + explicit platform excludes
-├── mise.toml                  # system tool pins (bun, prek, gitleaks, jactionlint, shellcheck) + tasks
+├── mise.toml                  # system tool pins (bun, prek, gitleaks, arbitre, shellcheck) + tasks
 ├── oxfmt.config.ts            # typed Oxfmt config
 ├── oxlint.config.ts           # calls buildArchitectureOverrides(policy) + effecttsgo/* + tools/oxlint/effect-af.ts
 ├── package.json               # exact JS/TS pins, engines.bun, packageManager, scripts (bun x --bun --no-install)
-├── prek.toml                  # pre-commit (hygiene, gitleaks, jactionlint, check) + pre-push ancestry guard
+├── prek.toml                  # pre-commit (hygiene, gitleaks, arbitre, check) + pre-push ancestry guard
 ├── tsconfig.json              # strict TS 7 + @effect/language-service (diagnostics: false when Oxlint owns them)
 ├── tsconfig.tools.json        # strict TS 7 checking for tools/**/*.ts
 ├── scripts/
@@ -169,7 +169,7 @@ Covers whole-tree invariants Oxlint cannot reliably express on its own:
 ## Dependency & Pin Policy
 
 - Resolve latest stable versions at scaffold time and verify `@effect/tsgo`'s supported `tsrs` / `oxlint` / `typescript` matrix (`npm view @effect/tsgo readme`).
-- Keep `bunfig.toml` (`exact = true`, `minimumReleaseAge = 86400`) aligned with `.github/dependabot.yml` (`cooldown.default-days: 1`) and `.github/jactionlint.yaml` (`dependabot-cooldown.days: 1`).
+- Keep `bunfig.toml` (`exact = true`, `minimumReleaseAge = 86400`) aligned with `.github/dependabot.yml` (`cooldown.default-days: 1`) and `.github/arbitre.yaml` (`dependabot-cooldown.days: 1`).
 - Keep `@oxlint/plugins` pinned to the exact same version as `oxlint` whenever using `jsPlugins`.
 - Never use scoped globs (`@tsrs/*`, `@effect/*`) in `bunfig.toml`'s `minimumReleaseAgeExcludes` — list every platform binary explicitly because Bun does not expand globs there.
 
@@ -187,7 +187,7 @@ make format                # format rendered templates before first check
 make check                 # tsrs (app + tools) + oxlint + oxfmt --check + bun test (incl. architecture + effect-fence)
 make typecheck-tsc         # Go-native TypeScript 7 parity (app + tools)
 make hooks-install
-make hooks                 # prek run --all-files (hygiene, gitleaks, jactionlint, check)
+make hooks                 # prek run --all-files (hygiene, gitleaks, arbitre, check)
 bun outdated               # confirm zero unintentional stale pins
 ```
 

@@ -1,3 +1,5 @@
+strict-exit: true
+
 required-checks:
   - name: Quality checks
     events: [pull_request]

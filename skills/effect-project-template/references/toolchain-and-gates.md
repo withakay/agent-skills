@@ -5,7 +5,7 @@
 
 - [Verified Latest Stack Snapshot (2026-12-19)](#verified-latest-stack-snapshot-2026-12-19)
 - [Tool Pins & Task Runner (`mise.toml` + `package.json` + `Makefile`)](#tool-pins--task-runner-misetoml--packagejson--makefile)
-- [Package Hygiene (`bunfig.toml` + `dependabot.yml` + `jactionlint.yaml`)](#package-hygiene-bunfigtoml--dependabotyml--jactionlintyaml)
+- [Package Hygiene (`bunfig.toml` + `dependabot.yml` + `arbitre.yaml`)](#package-hygiene-bunfigtoml--dependabotyml--arbitreyaml)
 - [Typechecking (`@effect/tsgo` + `tsrs` + `typescript`)](#typechecking-effecttsgo--tsrs--typescript)
 - [Linting, Custom Plugin & Formatting (`effect-tsgo oxlint` + `tools/oxlint/` + `oxfmt`)](#linting-custom-plugin--formatting-effect-tsgo-oxlint--toolsoxlint--oxfmt)
   - [Verified Built-In vs Non-Existent `oxlint@1.98.0` Rules](#verified-built-in-vs-non-existent-oxlint1980-rules)
@@ -31,25 +31,25 @@ Always query npm / GitHub releases and `@effect/tsgo`'s supported package matrix
 | Formatter | `oxfmt` | `0.83.0` | Typed `oxfmt.config.ts` with `sortImports` + `sortPackageJson` |
 | Hook Runner | `prek` | `0.6.1` | Fast Rust pre-commit / pre-push runner (never Husky) |
 | Secret Scanner | `gitleaks` | `8.30.1` | Runs against full Git index snapshot in `pre-commit` and CI |
-| Workflow Linter | `jactionlint` + `shellcheck` | `2.5.0` / `0.11.0` | Strict offline workflow validation (`--strict-exit --no-online`) paired with `.github/jactionlint.yaml` |
+| Workflow Linter | `arbitre` (`jdx/arbitre`) + `shellcheck` | `3.1.0` / `0.11.0` | Rust v3 successor to `jactionlint`; pin `"github:jdx/arbitre"` in `mise.toml` for compatibility across `mise` versions; offline validation (`--strict-exit --no-online`) paired with `.github/arbitre.yaml` |
 | Optional Model Testing | `@anomaly/tear` | `0.4.0` | Deterministic concurrency / state-machine exploration |
 | Optional Benchmarking | `@hona/strobe` | `0.44.1` | Head-to-head CLI / runtime perf comparisons |
 
 ## Tool Pins & Task Runner (`mise.toml` + `package.json` + `Makefile`)
 
-- `mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `jactionlint`, `shellcheck`) and top-level task orchestration (`deps`, `start`, `typecheck`, `typecheck-tsc`, `lint`, `format`, `test`, `check`, `check-affected`, `effect-source`, `hooks-install`, `hooks`, `workflow-check`).
+- `mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `"github:jdx/arbitre"`, `shellcheck`) and top-level task orchestration (`deps`, `start`, `typecheck`, `typecheck-tsc`, `lint`, `format`, `test`, `check`, `check-affected`, `effect-source`, `hooks-install`, `hooks`, `workflow-check`).
 - `package.json` owns exact JS/TS package pins (`effect`, `@effect/tsgo`, `tsrs`, `typescript`, `@types/bun`, `oxlint`, `@oxlint/plugins`, `oxfmt`), `engines.bun`, `packageManager`, and the underlying Bun scripts.
 - All local JS CLI invocations use `bun x --bun --no-install` so Bun loads `oxlint.config.ts`, `oxfmt.config.ts`, and `tools/oxlint/*.ts` natively without requiring a system Node `>= 22.18.0` binary.
 - `Makefile` delegates every target to `mise run "$@" -- $(ARGS)` and defaults plain `make` to `help` (`.DEFAULT_GOAL := help`). Never duplicate task implementations in `Makefile`.
 
-## Package Hygiene (`bunfig.toml` + `dependabot.yml` + `jactionlint.yaml`)
+## Package Hygiene (`bunfig.toml` + `dependabot.yml` + `arbitre.yaml`)
 
 - `bunfig.toml` enforces:
   - `exact = true` (every installed version is pinned exactly).
   - `minimumReleaseAge = 86400` (24-hour supply-chain cooldown).
   - Explicit `minimumReleaseAgeExcludes` listing every platform optional binary by exact package name (Bun does not expand scoped globs in `minimumReleaseAgeExcludes`).
 - `.github/dependabot.yml` matches `cooldown.default-days: 1`.
-- `.github/jactionlint.yaml` declares the required PR check (`Quality checks`) and sets `rules.dependabot-cooldown.days: 1` so `jactionlint 2.5.0`'s 7-day default does not reject the 1-day Dependabot cooldown.
+- `.github/arbitre.yaml` sets `strict-exit: true`, declares the required PR check (`Quality checks`), and sets `rules.dependabot-cooldown.days: 1` so `arbitre`'s 7-day default does not reject the 1-day Dependabot cooldown.
 
 ## Typechecking (`@effect/tsgo` + `tsrs` + `typescript`)
 
@@ -106,7 +106,7 @@ Shipped as `assets/effect-af-oxlint-plugin.ts.template` using real `@oxlint/plug
 ## Git Hooks (`prek.toml` + `pre-push-main.sh`)
 
 - `prek.toml` installs `pre-commit` + `pre-push` (`fail_fast = true`).
-- `pre-commit`: built-in hygiene, full-index `gitleaks` snapshot (`git checkout-index`), `jactionlint` workflow validation (reading `.github/jactionlint.yaml`), and `mise run check-affected`.
+- `pre-commit`: built-in hygiene, full-index `gitleaks` snapshot (`git checkout-index`), `arbitre` workflow validation (reading `.github/arbitre.yaml`), and `mise run check-affected`.
 - `pre-push`: executable `scripts/hooks/pre-push-main.sh` acts as a single-ref `origin/main` ancestry guard using Prek's `PRE_COMMIT_REMOTE_BRANCH` and `PRE_COMMIT_TO_REF` environment contract (Prek 0.6.1 invokes `pre-push` hooks with the first pushed ref containing commits; rely on GitHub branch protection / repository rulesets for `main` protection and multi-ref enforcement).
 
 ## GitHub Actions CI & Red-Main Policy

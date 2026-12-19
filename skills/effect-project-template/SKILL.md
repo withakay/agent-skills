@@ -33,9 +33,9 @@ Use this skill to scaffold a new Effect 4 (`effect@4.x`) + Bun TypeScript reposi
 2. **Read the three references before writing files:**
    - [`references/project-contract.md`](references/project-contract.md): folder structures (single-package + monorepo blueprint), layer order, Rule of Three, two-tier enforcement, and bootstrap checklist.
    - [`references/effect-architecture.md`](references/effect-architecture.md) (plus `$effect-af` when authoring code): `Context.Service` + `Ref` state, `ConfigProvider`, `Schema.TaggedError`, `.local/effect`, `.guides/effect/`, `bun:test` + `TestClock`, and planted-bug fence contract.
-   - [`references/toolchain-and-gates.md`](references/toolchain-and-gates.md): Bun, `mise.toml`, `Makefile`, `package.json`, `bunfig.toml`, `tsrs` + `@effect/tsgo@0.79.0`, `oxlint@1.98.0` + `tools/oxlint/{architecture-overrides,effect-af}.ts`, `oxfmt`, `prek`, `gitleaks`, `jactionlint`, Dependabot, and CI.
+   - [`references/toolchain-and-gates.md`](references/toolchain-and-gates.md): Bun, `mise.toml`, `Makefile`, `package.json`, `bunfig.toml`, `tsrs` + `@effect/tsgo@0.79.0`, `oxlint@1.98.0` + `tools/oxlint/{architecture-overrides,effect-af}.ts`, `oxfmt`, `prek`, `gitleaks`, `arbitre`, Dependabot, and CI.
 3. **Resolve latest compatible versions before writing manifests.**
-   Query npm, GitHub releases, and `@effect/tsgo`'s supported package matrix (`npm view @effect/tsgo readme`) for latest `bun`, `effect`, `@effect/tsgo`, `tsrs`, `typescript`, `@types/bun`, `oxlint`, `@oxlint/plugins` (must exact-match `oxlint`), `oxfmt`, `prek`, `gitleaks`, `jactionlint`, and `shellcheck`. Pin the newest compatible versions and note any compatibility hold.
+   Query npm, GitHub releases, and `@effect/tsgo`'s supported package matrix (`npm view @effect/tsgo readme`) for latest `bun`, `effect`, `@effect/tsgo`, `tsrs`, `typescript`, `@types/bun`, `oxlint`, `@oxlint/plugins` (must exact-match `oxlint`), `oxfmt`, `prek`, `gitleaks`, `arbitre` (`jdx/arbitre`), and `shellcheck`. Pin the newest compatible versions and note any compatibility hold.
 4. **Render starter assets** (replacing `__APP_SLUG__`, `__PKG_NAME__`, and `__OWNER__/__REPO__`, and replacing the starter `widgets` slice with the target domain slice(s)):
 
    | Asset template | Destination path | Notes |
@@ -49,7 +49,7 @@ Use this skill to scaffold a new Effect 4 (`effect@4.x`) + Bun TypeScript reposi
    | `assets/gitignore.template` | `.gitignore` | Ignores `.local/`, `tests/.effect-fence-tmp/`, SQLite sidecars |
    | `assets/gitleaks.toml.template` | `.gitleaks.toml` | Default gitleaks ruleset |
    | `assets/github-dependabot.yml.template` | `.github/dependabot.yml` | Daily updates with 1-day cooldown |
-   | `assets/github-jactionlint.yaml.template` | `.github/jactionlint.yaml` | Required check name + `dependabot-cooldown.days: 1` |
+   | `assets/github-arbitre.yaml.template` | `.github/arbitre.yaml` | `strict-exit: true`, required check name, and `dependabot-cooldown.days: 1` |
    | `assets/github-check.yml.template` | `.github/workflows/check.yml` | Quality checks + `red-main` tracking |
    | `assets/oxlint.config.ts.template` | `oxlint.config.ts` | `effecttsgo/*` + verified built-ins + `tools/oxlint/*` |
    | `assets/architecture-overrides.ts.template` | `tools/oxlint/architecture-overrides.ts` | Pure policy-driven Oxlint override builder (shared with arch test) |
@@ -92,7 +92,7 @@ Use this skill to scaffold a new Effect 4 (`effect@4.x`) + Bun TypeScript reposi
    make check          # effect-tsgo tsrs (app + tools), effect-tsgo oxlint, oxfmt --check, bun test
    make typecheck-tsc  # Go-native TypeScript 7 parity (app + tools)
    make hooks-install
-   make hooks          # prek run --all-files (hygiene, gitleaks, jactionlint, check)
+   make hooks          # prek run --all-files (hygiene, gitleaks, arbitre, check)
    bun outdated
    ```
    - Run `$effect-af-code-quality-review` on the initial scaffold when bootstrapping real domain code.
@@ -100,8 +100,8 @@ Use this skill to scaffold a new Effect 4 (`effect@4.x`) + Bun TypeScript reposi
 ## Non-Negotiables
 
 - **Latest Bun & supply-chain hygiene:** Pin latest Bun (`>=1.5.0`) in `mise.toml`, `package.json` (`engines.bun` + `packageManager`), and CI. Run local toolchain scripts via `bun x --bun --no-install` so Node is not required. Use `bunfig.toml` with `exact = true` and `minimumReleaseAge = 86400`, listing fast-moving toolchain packages and their platform optional binaries explicitly because Bun does not expand scoped globs in `minimumReleaseAgeExcludes`.
-- **Clear tool/task ownership:** `mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `jactionlint`, `shellcheck`) and task commands; `package.json` owns exact JS/TS package pins and scripts; `Makefile` is strictly a thin forwarding wrapper with `.DEFAULT_GOAL := help`.
-- **Hooks via Prek + offline workflow linting:** Use `prek.toml` (`pre-commit` + `pre-push`, including full-index `gitleaks`, `jactionlint` with `.github/jactionlint.yaml`, typecheck/lint/tests, and executable `scripts/hooks/pre-push-main.sh` single-ref ancestry guard). Never add Husky.
+- **Clear tool/task ownership:** `mise.toml` owns system tool pins (`bun`, `prek`, `gitleaks`, `arbitre`, `shellcheck`) and task commands; `package.json` owns exact JS/TS package pins and scripts; `Makefile` is strictly a thin forwarding wrapper with `.DEFAULT_GOAL := help`.
+- **Hooks via Prek + offline workflow linting:** Use `prek.toml` (`pre-commit` + `pre-push`, including full-index `gitleaks`, `arbitre` with `.github/arbitre.yaml`, typecheck/lint/tests, and executable `scripts/hooks/pre-push-main.sh` single-ref ancestry guard). Never add Husky.
 - **Fast Effect-aware typechecking & linting:** Run `effect-tsgo tsrs --noEmit` across both `tsconfig.json` and `tsconfig.tools.json` (keeping `effect-tsgo tsc --noEmit` as `typecheck:tsc` parity; set `"diagnostics": false` in `tsconfig.json`'s `@effect/language-service` plugin so Oxlint is the sole Effect diagnostics owner). Run `effect-tsgo oxlint -c oxlint.config.ts --type-aware --deny-warnings src tests scripts tools` with Effect 4 `effecttsgo/*` rules, verified built-in Oxlint rules, policy-generated overrides (`tools/oxlint/architecture-overrides.ts`), and the typed `tools/oxlint/effect-af.ts` plugin. Format with `oxfmt` (`oxfmt.config.ts`). Never add Biome or ESLint.
 - **Mechanically encoded folder structure:** Never create top-level mechanism folders (`src/services/`, `src/schemas/`, `src/layers/`, `src/errors/`). Organize by vertical slice (`src/<slice>/{index,service,errors,schemas,internal/}`) with `src/app/` as the sole cross-slice composition root and declared `hostBridges` (`src/main.ts` by default) as the sole `Effect.run*` / `Layer.launch` boundary. Enforce both via policy-driven Oxlint overrides + `tools/oxlint/effect-af.ts` AND `tests/architecture.test.ts` (TS 7 AST graph, layer order, public entrypoints, neighbours, Rule of Three + `retained`, directory/extension checks, zero cycles, size caps, and doc `src/` path drift).
 - **Effect 4 AF by default:** Use `Context.Service` + `static readonly layer` / `layerTest` + `Service.of(...)` with `R = never` methods, `Ref` (never mutable closure `Map`/module `let`), `Config` + `ConfigProvider`, `Schema.TaggedError`, `Effect.acquireRelease` + `Scope`, `effect/http`, `Effect.catchCauseIf((cause) => !Cause.hasInterruptsOnly(cause), ...)` at fault barriers, and `Schema` at every boundary.
@@ -110,4 +110,4 @@ Use this skill to scaffold a new Effect 4 (`effect@4.x`) + Bun TypeScript reposi
 
 ## Maintenance
 
-Before making major revisions to this skill, re-check `https://agentskills.io/specification` and verify the live `@effect/tsgo` supported package matrix (`npm view @effect/tsgo readme`), `oxlint` built-in rules (`oxlint --rules`), and latest `effect`, `bun`, `tsrs`, `oxlint`, `@oxlint/plugins`, `oxfmt`, `prek`, and `jactionlint` releases.
+Before making major revisions to this skill, re-check `https://agentskills.io/specification` and verify the live `@effect/tsgo` supported package matrix (`npm view @effect/tsgo readme`), `oxlint` built-in rules (`oxlint --rules`), and latest `effect`, `bun`, `tsrs`, `oxlint`, `@oxlint/plugins`, `oxfmt`, `prek`, and `arbitre` (`jdx/arbitre`) releases.
