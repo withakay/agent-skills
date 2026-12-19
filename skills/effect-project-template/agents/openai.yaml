@@ -1,0 +1,6 @@
+interface:
+  display_name: "Effect Project Template"
+  short_description: "Scaffold Stargate-style Effect 4 + Bun + tsrs + Oxlint projects"
+  default_prompt: "Use $effect-project-template to scaffold or retrofit a TypeScript project with Effect 4, Effect AF idioms, Bun, mise, tsrs, @effect/tsgo, Oxlint, Oxfmt, Prek hooks, architecture tests, and CI."
+policy:
+  allow_implicit_invocation: true
