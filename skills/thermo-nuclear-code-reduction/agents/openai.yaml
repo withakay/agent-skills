@@ -1,0 +1,6 @@
+interface:
+  display_name: "Thermo-Nuclear Code Reduction"
+  short_description: "Make a codebase much smaller, same behaviour"
+  default_prompt: "Use $thermo-nuclear-code-reduction to survey this repository and make it much smaller without losing function."
+policy:
+  allow_implicit_invocation: true
