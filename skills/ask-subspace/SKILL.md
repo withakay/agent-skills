@@ -52,6 +52,7 @@ incomplete or unapproved stage.
 - **`create-ascii-diagram`** for architecture, flow, or ownership as a text diagram.
 - **`fix-merge-conflicts`** mid-conflict; **`extract-workflow`** to turn a repeated chat pattern into a skill; **`create-skill`** to author one; **`reflect`** to mine a session for lessons.
 - **`code-simplifier`**, **`test-simplifier`**, **`deslop`**, and **`unslop`** before review; **`technical-writing`** for prose.
+- **`thermo-nuclear-code-reduction`** to make a whole repository or a large area much smaller, in any stack. Use the simplifiers above for a recent change.
 - **`session-pickup`** and **`pause-safely`** at session boundaries; **`orchestrate`** for long-running coordination.
 
 ## Answer format
